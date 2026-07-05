@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyScript Tango Puzzle</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.3.1/core.css" />
+    <script defer src="https://pyscript.net/releases/2026.3.1/core.js"></script>
+    <style>
+        :root {
+            --bg-1: #0b2239;
+            --bg-2: #1f4e7c;
+            --card: rgba(255, 255, 255, 0.12);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --text: #f3f7ff;
+            --highlight: #6cf3ff;
+            --accent: #ffc36f;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text);
+            background: radial-gradient(circle at top left, rgba(108, 243, 255, 0.18), transparent 25%),
+                        radial-gradient(circle at bottom right, rgba(255, 195, 111, 0.18), transparent 22%),
+                        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        main {
+            width: min(100%, 980px);
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 32px;
+            backdrop-filter: blur(18px);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+            animation: appear 0.8s ease both;
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: clamp(2.2rem, 3vw, 3.4rem);
+            letter-spacing: -0.04em;
+            line-height: 1.05;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        p {
+            margin: 0 0 1.6rem;
+            color: rgba(243, 247, 255, 0.82);
+            max-width: 42rem;
+            line-height: 1.8;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .manual {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .manual input,
+        .manual select {
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            border-radius: 14px;
+            padding: 0.9rem 1rem;
+            min-width: 6rem;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .manual input:focus,
+        .manual select:focus {
+            border-color: rgba(108, 243, 255, 0.9);
+            transform: translateY(-1px);
+        }
+
+        button {
+            border: none;
+            color: #09101a;
+            background: linear-gradient(135deg, #98f2ff, #ffdf92);
+            padding: 0.95rem 1.5rem;
+            border-radius: 999px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #board,
+        #status {
+            border-radius: 24px;
+            border: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.08);
+            padding: 1.4rem;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+        }
+
+        #board {
+            min-height: 12rem;
+            margin-bottom: 1rem;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(4rem, 1fr));
+            gap: 0.85rem;
+            padding: 0.85rem;
+            animation: fadeIn 0.35s ease;
+        }
+
+        .cell {
+            min-height: 3.5rem;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: #09101a;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 24px rgba(0, 0, 0, 0.12);
+            transition: transform 0.25s ease, background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .cell:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 22px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .cell.fixed {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .cell.empty {
+            background: rgba(255, 255, 255, 0.06);
+            color: #d4e9ff;
+        }
+
+        .cell.sun {
+            background: linear-gradient(135deg, #ffe795, #ffd764);
+        }
+
+        .cell.moon {
+            background: linear-gradient(135deg, #a7e2ff, #72c4ff);
+        }
+
+        .cell span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        #status {
+            min-height: 5rem;
+            color: #e8f1ff;
+            font-size: 0.98rem;
+            line-height: 1.7;
+        }
+
+        #status::before {
+            content: "Status";
+            display: block;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            opacity: 0.75;
+            margin-bottom: 0.65rem;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes appear {
+            from { opacity: 0; transform: translateY(18px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>PyScript Tango Puzzle</h1>
+        <p>Click a solver to fill the sample board. This page runs entirely in the browser.</p>
+        <div class="actions">
+            <button id="solve-bfs">Solve with BFS</button>
+            <button id="solve-dfs">Solve with DFS</button>
+            <button id="reset">Reset board</button>
+        </div>
+        <div class="manual">
+            <input id="row" type="number" min="1" max="4" placeholder="Row" />
+            <input id="col" type="number" min="1" max="4" placeholder="Col" />
+            <select id="value">
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value=".">.</option>
+            </select>
+            <button id="apply-move">Apply move</button>
+        </div>
+        <div id="board"></div>
+        <div id="status"></div>
+    </main>
+
+    <py-script>
+        from js import document
+        from pyscript import Element
+        from collections import deque
+
+        EMPTY, SUN, MOON, SAME, DIFF = ".", "S", "M", "=", "x"
+
+        class TangoBoard:
+            def __init__(self, board, fixed_cells, relations):
+                self.board = board
+                self.fixed_cells = fixed_cells
+                self.relations = relations
+                self.size = len(board)
+
+            def actions(self):
+                moves = []
+                for row in range(self.size):
+                    for col in range(self.size):
+                        if self.board[row][col] == EMPTY and (row, col) not in self.fixed_cells:
+                            moves.append((row, col, SUN))
+                            moves.append((row, col, MOON))
+                return moves
+
+            def move(self, action):
+                row, col, value = action
+                new_board = [r[:] for r in self.board]
+                new_board[row][col] = value
+                return TangoBoard(new_board, self.fixed_cells, self.relations)
+
+            def get_next_states(self):
+                return [(action, self.move(action)) for action in self.actions()]
+
+            def hash(self):
+                return str(self.board)
+
+            def get_column(self, col):
+                return [self.board[row][col] for row in range(self.size)]
+
+            def check_rows_and_columns(self):
+                errors = []
+                max_allowed = self.size // 2
+                for row in range(self.size):
+                    if self.board[row].count(SUN) > max_allowed or self.board[row].count(MOON) > max_allowed:
+                        errors.append(f"Row {row + 1} has a rule mistake.")
+                for col in range(self.size):
+                    col_vals = self.get_column(col)
+                    if col_vals.count(SUN) > max_allowed or col_vals.count(MOON) > max_allowed:
+                        errors.append(f"Column {col + 1} has a rule mistake.")
+                return errors
+
+            def check_relations(self):
+                errors = []
+                for r1, c1, r2, c2, relation in self.relations:
+                    v1, v2 = self.board[r1][c1], self.board[r2][c2]
+                    if v1 != EMPTY and v2 != EMPTY:
+                        if relation == SAME and v1 != v2:
+                            errors.append(f"Cells ({r1+1},{c1+1}) and ({r2+1},{c2+1}) must be the same.")
+                        elif relation == DIFF and v1 == v2:
+                            errors.append(f"Cells ({r1+1},{c1+1}) and ({r2+1},{c2+1}) must be different.")
+                return errors
+
+            def get_errors(self):
+                return self.check_rows_and_columns() + self.check_relations()
+
+            def is_full(self):
+                return not any(EMPTY in row for row in self.board)
+
+            def is_winning_state(self):
+                return self.is_full() and len(self.get_errors()) == 0
+
+        def bfs(game):
+            queue = deque([(game, [])])
+            visited = {game.hash()}
+            while queue:
+                current, path = queue.popleft()
+                if current.is_winning_state():
+                    return path
+                for action, next_state in current.get_next_states():
+                    if next_state.hash() not in visited:
+                        visited.add(next_state.hash())
+                        queue.append((next_state, path + [action]))
+            return None
+
+        def dfs(game):
+            stack = [(game, [])]
+            visited = {game.hash()}
+            while stack:
+                current, path = stack.pop()
+                if current.is_winning_state():
+                    return path
+                for action, next_state in current.get_next_states():
+                    if next_state.hash() not in visited:
+                        visited.add(next_state.hash())
+                        stack.append((next_state, path + [action]))
+            return None
+
+        def create_sample_game():
+            return TangoBoard(
+                [[EMPTY, MOON, SUN, EMPTY], [EMPTY, EMPTY, EMPTY, EMPTY], [MOON, EMPTY, EMPTY, EMPTY], [EMPTY, EMPTY, EMPTY, MOON]],
+                {(0, 1), (0, 2), (2, 0), (3, 3)},
+                [(0, 0, 0, 1, SAME), (1, 1, 1, 2, DIFF), (2, 2, 3, 2, DIFF), (2, 3, 3, 3, DIFF)]
+            )
+
+        def board_to_text(game):
+            lines = ["   " + " ".join(str(i+1) for i in range(game.size))]
+            for row in range(game.size):
+                lines.append(str(row+1) + "  " + " ".join(game.board[row]))
+            return "\\n".join(lines)
+
+        def render_board():
+            board_html = ""
+            for row in range(game.size):
+                for col in range(game.size):
+                    value = game.board[row][col]
+                    classes = ["cell"]
+                    if (row, col) in game.fixed_cells:
+                        classes.append("fixed")
+                    if value == EMPTY:
+                        classes.append("empty")
+                        label = "."
+                    elif value == SUN:
+                        classes.append("sun")
+                        label = "S"
+                    elif value == MOON:
+                        classes.append("moon")
+                        label = "M"
+                    else:
+                        classes.append("empty")
+                        label = value
+                    board_html += f"<div class=\"{' '.join(classes)}\"><span>{label}</span></div>"
+            document.getElementById("board").innerHTML = board_html
+            errors = game.get_errors()
+            if game.is_winning_state():
+                status = "Solved!"
+            elif errors:
+                status = "Errors:\n" + "\n".join(errors)
+            else:
+                status = "Board is valid so far."
+            document.getElementById("status").innerText = status
+
+        def solve_bfs(event=None):
+            solution = bfs(game)
+            if solution:
+                for row, col, value in solution:
+                    game.board[row][col] = value
+                render_board()
+                document.getElementById("status").innerText = f"Solved with BFS. {len(solution)} moves."
+            else:
+                document.getElementById("status").innerText = "No BFS solution found."
+
+        def solve_dfs(event=None):
+            solution = dfs(game)
+            if solution:
+                for row, col, value in solution:
+                    game.board[row][col] = value
+                render_board()
+                document.getElementById("status").innerText = f"Solved with DFS. {len(solution)} moves."
+            else:
+                document.getElementById("status").innerText = "No DFS solution found."
+
+        def reset_board(event=None):
+            global game
+            game = create_sample_game()
+            render_board()
+            document.getElementById("status").innerText = "Board reset."
+
+        def apply_move(event=None):
+            try:
+                row = int(Element("row").element.value or "0") - 1
+                col = int(Element("col").element.value or "0") - 1
+                value = Element("value").element.value.strip().upper()
+            except Exception:
+                document.getElementById("status").innerText = "Please enter row, column, and value."
+                return
+
+            if not (0 <= row < game.size and 0 <= col < game.size):
+                document.getElementById("status").innerText = "Row and column must be between 1 and 4."
+                return
+            if value not in [SUN, MOON, EMPTY]:
+                document.getElementById("status").innerText = "Value must be S, M or ."
+                return
+            if not game.change_cell(row, col, value):
+                document.getElementById("status").innerText = "Cannot change that cell."
+                return
+            render_board()
+            document.getElementById("status").innerText = f"Manual move applied: ({row+1},{col+1}) = {value}"
+
+        game = create_sample_game()
+        render_board()
+
+        document.getElementById("solve-bfs").onclick = solve_bfs
+        document.getElementById("solve-dfs").onclick = solve_dfs
+        document.getElementById("reset").onclick = reset_board
+        document.getElementById("apply-move").onclick = apply_move
+    </py-script>
+</body>
+</html>
